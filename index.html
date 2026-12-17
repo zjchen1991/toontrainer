@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toontrainer">
+<meta name="theme-color" content="#c4161c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Toontrainer</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#17120f,#f3eee9);--mut:light-dark(#6b625c,#a9a09a);--line:light-dark(#ece6e1,#2b2725);--card:light-dark(#faf7f5,#1c1a19);--red:light-dark(#c4161c,#e5484d);--ok:light-dark(#15803d,#4ade80);--bad:light-dark(#b91c1c,#f87171);--warn:light-dark(#b45309,#fbbf24)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,sans-serif;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+header b{font-size:20px}header span{font-size:14px;opacity:.9}
+main{max-width:640px;margin:0 auto;padding:16px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;min-height:52px;cursor:pointer}
+button.pri{background:var(--red);color:#fff;border-color:transparent;font-weight:700}
+button:disabled{opacity:.45}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}.tabs button{font-size:14px;padding:8px 4px;min-height:44px}.tabs .on{background:var(--red);color:#fff;border-color:transparent}
+.hz{font-size:clamp(64px,22vw,110px);line-height:1.1;text-align:center;font-family:"PingFang SC","Noto Sans SC",sans-serif}
+.py{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--red);text-align:center}
+.mean{text-align:center;color:var(--mut);font-size:15px;min-height:22px}
+canvas{width:100%;height:200px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:block;margin:12px 0}
+.big{width:100%;font-size:22px;min-height:72px;margin-top:6px}
+.big.on{background:var(--bad);animation:p 1s infinite}@keyframes p{50%{opacity:.75}}
+.fb{font-size:20px;font-weight:700;text-align:center;margin:12px 0 4px;min-height:30px}.ok{color:var(--ok)}.no{color:var(--bad)}.wa{color:var(--warn)}
+.tip{background:var(--card);border-left:4px solid var(--warn);padding:10px 12px;border-radius:8px;font-size:16px;margin:8px 0}
+.tones{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.tones button{font-size:24px;font-weight:800;min-height:84px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tones svg{width:44px;height:30px;stroke:currentColor;stroke-width:4;fill:none;stroke-linecap:round}
+.tones .good{background:var(--ok);color:#fff}.tones .wrong{background:var(--bad);color:#fff}
+.note{font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:16px;margin:8px 0 16px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.cnt{font-size:14px;color:var(--mut);text-align:center}
+h2{font-size:22px;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<header><b>说 Toontrainer</b><span id="today"></span></header>
+<main>
+ <div class="tabs" role="tablist">
+  <button data-m="hear">Luisteren</button><button data-m="one">Lettergreep</button><button data-m="two">Woorden</button><button data-m="stats">Voortgang</button>
+ </div>
+ <div id="app"></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick=a=>a[Math.random()*a.length|0];
+const TONES=[['ma','妈麻马骂','mā má mǎ mà'],['ba','八拔把爸','bā bá bǎ bà'],['shi','诗十史是','shī shí shǐ shì'],['yi','衣姨椅意','yī yí yǐ yì'],['tang','汤糖躺烫','tāng táng tǎng tàng'],['wen','温文稳问','wēn wén wěn wèn'],['tu','秃图土兔','tū tú tǔ tù'],['guo','锅国果过','guō guó guǒ guò'],['xi','西习洗细','xī xí xǐ xì'],['zhu','猪竹主住','zhū zhú zhǔ zhù'],['fu','夫福府父','fū fú fǔ fù'],['qi','七骑起气','qī qí qǐ qì'],['tao','掏桃讨套','tāo táo tǎo tào'],['mai','','mái mǎi mài'],['jie','接节姐借','jiē jié jiě jiè'],['hua','花滑','huā huá'],['yu','迂鱼雨玉','yū yú yǔ yù'],['wu','屋无五雾','wū wú wǔ wù']].filter(t=>t[1].length===4);
+const TN=['1e toon · hoog en vlak','2e toon · stijgend','3e toon · laag, dal','4e toon · scherp dalend'];
+const TSVG=['<path d="M6 8H38"/>','<path d="M6 24L38 6"/>','<path d="M6 10Q16 30 24 26T38 8"/>','<path d="M6 6L38 26"/>'];
+const TIP={
+ '0>1':'Je stem steeg. Bij de 1e toon blijf je hoog en vlak, alsof je zingt op één hoge noot.',
+ '0>2':'Je stem zakte en kwam weer omhoog. Begin hoog en houd die hoogte tot het einde.',
+ '0>3':'Je stem viel. Houd de 1e toon hoog en vlak, zonder aan het eind te zakken.',
+ '1>0':'Te vlak. Begin in het midden en ga omhoog, zoals een verbaasd "hè?".',
+ '1>2':'Er zat een dip in. Ga in één beweging omhoog, zonder eerst te zakken.',
+ '1>3':'Je stem viel. Bij de 2e toon ga je juist omhoog, als een vraag.',
+ '2>0':'Te hoog en vlak. Ga bij de 3e toon diep omlaag, alsof je twijfelt: "hmm".',
+ '2>1':'Je ging alleen omhoog. Zak eerst diep, pas daarna mag het een beetje omhoog.',
+ '2>3':'Te snel en te hoog gestart. Begin laag en blijf even laag, kraakstem mag.',
+ '3>0':'Te vlak. Val van hoog naar laag, kort en beslist, zoals "Nee!".',
+ '3>1':'Je ging omhoog. Bij de 4e toon val je juist, kort en krachtig.',
+ '3>2':'Je kwam weer omhoog. Val in één keer naar beneden en stop daar.'};
+const PAIRS=[["今天","jīn tiān","today",1],["一些","yī xiē","some",1],["医生","yī shēng","doctor",1],["飞机","fēi jī","airplane",1],["一边","yī biān","one side",1],["中间","zhōng jiān","the middle",1],["星期","xīng qī","week",1],["开车","kāi chē","to drive a car",1],["书包","shū bāo","schoolbag",1],["西边","xī biān","west",1],["应该","yīng gāi","ought to",2],["公司","gōng sī","company",2],["参加","cān jiā","to participate",2],["分钟","fēn zhōng","minute",2],["中心","zhōng xīn","center",2],["开心","kāi xīn","to feel happy",2],["一般","yī bān","same",2],["声音","shēng yīn","voice",2],["身边","shēn biān","at one's side",2],["关心","guān xīn","to be concerned about",2],["通知","tōng zhī","to notify",2],["听说","tīng shuō","to hear (sth said)",2],["非常","fēi cháng","very",1],["出来","chū lái","to come out",1],["中国","zhōng guó","China",1],["今年","jīn nián","this year",1],["家人","jiā rén","family member",1],["帮忙","bāng máng","to help",1],["工人","gōng rén","worker",1],["新年","xīn nián","New Year",1],["中学","zhōng xué","middle school",1],["中文","zhōng wén","Chinese language",1],["生活","shēng huó","to live",2],["一直","yī zhí","straight (in a straight line)",2],["安全","ān quán","safe",2],["要求","yāo qiú","to request",2],["虽然","suī rán","although",2],["当时","dāng shí","then",2],["家庭","jiā tíng","family",2],["欢迎","huān yíng","to welcome",2],["新闻","xīn wén","news",2],["经常","jīng cháng","frequently",2],["说明","shuō míng","to explain",2],["加油","jiā yóu","to add oil",2],["一起","yī qǐ","in the same place",1],["身体","shēn tǐ","the body",1],["家里","jiā lǐ","home",1],["机场","jī chǎng","airport",1],["中午","zhōng wǔ","noon",1],["商场","shāng chǎng","shopping mall",1],["听写","tīng xiě","(of a pupil) to write down (in a dictati",1],["方法","fāng fǎ","method",2],["交给","jiāo gěi","to give",2],["出口","chū kǒu","an exit",2],["经理","jīng lǐ","manager",2],["英语","yīng yǔ","English (language)",2],["观点","guān diǎn","point of view",2],["多久","duō jiǔ","(of time) how long?",2],["公里","gōng lǐ","kilometer",2],["家长","jiā zhǎng","head of a household",2],["东北","dōng běi","Northeast China",2],["西北","xī běi","Northwest China (Shaanxi, Gansu, Qinghai",2],["班长","bān zhǎng","class monitor",2],["黑板","hēi bǎn","blackboard",2],["听讲","tīng jiǎng","to attend a lecture",2],["开始","kāi shǐ","to begin",3],["知道","zhī dào","to know",1],["工作","gōng zuò","to work",1],["一样","yī yàng","same",1],["医院","yī yuàn","hospital",1],["出去","chū qù","to go out",1],["听到","tīng dào","to hear",1],["说话","shuō huà","to speak",1],["高兴","gāo xìng","happy",1],["吃饭","chī fàn","to have a meal",1],["生日","shēng rì","birthday",1],["一半","yī bàn","half",1],["天气","tiān qì","weather",1],["车上","chē shàng","Car",1],["生气","shēng qì","to get angry",1],["干净","gān jìng","clean",1],["听见","tīng jiàn","to hear",1],["商店","shāng diàn","store",1],["鸡蛋","jī dàn","(chicken) egg",1],["生病","shēng bìng","to fall ill",1],["开会","kāi huì","to hold a meeting",1],["车站","chē zhàn","rail station",1],["机票","jī piào","air ticket",1],["时间","shí jiān","time",1],["国家","guó jiā","country",1],["明天","míng tiān","tomorrow",1],["回家","huí jiā","to return home",1],["昨天","zuó tiān","yesterday",1],["房间","fáng jiān","room",1],["旁边","páng biān","side",1],["男生","nán shēng","schoolboy",1],["读书","dú shū","to read a book",1],["白天","bái tiān","daytime",1],["钱包","qián bāo","purse",1],["前天","qián tiān","the day before yesterday",1],["其他","qí tā","other",2],["原因","yuán yīn","cause",2],["其中","qí zhōng","among",2],["离开","lí kāi","to depart",2],["直接","zhí jiē","direct (opposite: indirect 间接)",2],["重新","chóng xīn","again",2],["十分","shí fēn","very",2],["年轻","nián qīng","young",2],["提出","tí chū","to raise (an issue)",2],["明星","míng xīng","star",2],["男人","nán rén","a man",1],["学习","xué xí","to learn",1],["回答","huí dá","to reply",1],["同学","tóng xué","to study at the same school",1],["明年","míng nián","next year",1],["常常","cháng cháng","frequently",1],["成为","chéng wéi","to become",2],["完全","wán quán","complete",2],["完成","wán chéng","to complete",2],["同时","tóng shí","at the same time",2],["行为","xíng wéi","action",2],["银行","yín háng","bank",2],["原来","yuán lái","original",2],["全国","quán guó","whole nation",2],["随时","suí shí","at any time",2],["流行","liú xíng","(of a contagious disease etc) to spread",2],["平时","píng shí","ordinarily",2],["篮球","lán qiú","basketball",2],["平常","píng cháng","ordinary",2],["难题","nán tí","difficult problem",2],["实习","shí xí","to practice",2],["年级","nián jí","grade",2],["没有","méi yǒu","haven't",1],["还有","hái yǒu","furthermore",1],["门口","mén kǒu","doorway",1],["牛奶","niú nǎi","cow's milk",1],["如果","rú guǒ","if",2],["而且","ér qiě","(not only ...) but also",2],["结果","jié guǒ","outcome",2],["人口","rén kǒu","population",2],["全体","quán tǐ","all",2],["球场","qiú chǎng","stadium",2],["从小","cóng xiǎo","from childhood",2],["平等","píng děng","equal",2],["词语","cí yǔ","word (general term including monosyllabl",2],["词典","cí diǎn","dictionary",2],["明显","míng xiǎn","clear",3],["媒体","méi tǐ","media, esp. news media",3],["完美","wán měi","perfect",3],["停止","tíng zhǐ","to stop",3],["合理","hé lǐ","rational",3],["调整","tiáo zhěng","to adjust",3],["成长","chéng zhǎng","to mature",3],["食品","shí pǐn","foodstuff",3],["得到","dé dào","to get",1],["学校","xué xiào","school",1],["来到","lái dào","to arrive",1],["回到","huí dào","to return to",1],["学院","xué yuàn","college",1],["国外","guó wài","abroad",1],["楼下","lóu xià","downstairs",1],["门票","mén piào","ticket (for theater, cinema etc)",1],["楼上","lóu shàng","upstairs",1],["然后","rán hòu","then",2],["能够","néng gòu","to be capable of",2],["活动","huó dòng","to exercise",2],["来自","lái zì","to come from (a place)",2],["行动","xíng dòng","operation",2],["全部","quán bù","whole",2],["服务","fú wù","to serve",2],["节目","jié mù","program",2],["同样","tóng yàng","same",2],["条件","tiáo jiàn","condition",2],["实现","shí xiàn","to achieve",2],["留下","liú xià","to leave behind",2],["习惯","xí guàn","habit",2],["有些","yǒu xiē","some",1],["老师","lǎo shī","teacher",1],["手机","shǒu jī","cell phone",1],["打开","dǎ kāi","to open",1],["女生","nǚ shēng","schoolgirl",1],["好吃","hǎo chī","tasty",1],["火车","huǒ chē","train",1],["哪些","nǎ xiē","which ones?",1],["好听","hǎo tīng","pleasant to hear",1],["北京","běi jīng","Beijing, capital of the People's Republi",1],["打车","dǎ chē","to take a taxi (in town)",1],["北边","běi biān","north",1],["已经","yǐ jīng","already",2],["许多","xǔ duō","many",2],["晚安","wǎn ān","Good night!",2],["普通","pǔ tōng","common",2],["小心","xiǎo xīn","to be careful",2],["好多","hǎo duō","many",2],["小说","xiǎo shuō","novel",2],["早餐","zǎo cān","breakfast",2],["晚餐","wǎn cān","evening meal",2],["午餐","wǔ cān","lunch",2],["女人","nǚ rén","woman",1],["小时","xiǎo shí","hour",1],["女儿","nǚ ér","daughter",1],["有时","yǒu shí","sometimes",1],["老人","lǎo rén","old man or woman",1],["起床","qǐ chuáng","to get out of bed",1],["小学","xiǎo xué","elementary school",1],["打球","dǎ qiú","to play ball",1],["有名","yǒu míng","famous",1],["可能","kě néng","might (happen)",2],["感觉","gǎn jué","feeling",2],["有人","yǒu rén","someone",2],["以前","yǐ qián","before",2],["以为","yǐ wéi","to think (i.e. to take it to be true tha",2],["检查","jiǎn chá","inspection",2],["只能","zhǐ néng","can only",2],["比如","bǐ rú","for example",2],["举行","jǔ xíng","to hold (a meeting, ceremony etc)",2],["水平","shuǐ píng","level (of achievement etc)",2],["取得","qǔ dé","to acquire",2],["语言","yǔ yán","language",2],["旅行","lǚ xíng","to travel",2],["哪里","nǎ lǐ","where?",1],["水果","shuǐ guǒ","fruit",1],["网友","wǎng yǒu","online friend",1],["可以","kě yǐ","can",2],["所以","suǒ yǐ","therefore",2],["所有","suǒ yǒu","all",2],["影响","yǐng xiǎng","influence",2],["永远","yǒng yuǎn","forever",2],["也许","yě xǔ","perhaps",2],["想法","xiǎng fǎ","way of thinking",2],["想起","xiǎng qǐ","to recall",2],["小组","xiǎo zǔ","group",2],["好处","hǎo chǔ","easy to get along with",2],["理想","lǐ xiǎng","an ideal",2],["广场","guǎng chǎng","public square",2],["好久","hǎo jiǔ","quite a while",2],["友好","yǒu hǎo","Youhao district of Yichun city 市, Heilon",2],["洗澡","xǐ zǎo","to bathe",2],["手表","shǒu biǎo","wristwatch",2],["举手","jǔ shǒu","to raise a hand",2],["组长","zǔ zhǎng","group leader",2],["挺好","tǐng hǎo","very good",2],["找到","zhǎo dào","to find",1],["准备","zhǔn bèi","preparation",1],["马上","mǎ shàng","at once",1],["考试","kǎo shì","to take an exam",1],["好看","hǎo kàn","good-looking",1],["网上","wǎng shàng","online",1],["请问","qǐng wèn","Excuse me, may I ask...?",1],["晚饭","wǎn fàn","evening meal",1],["走路","zǒu lù","to walk",1],["有用","yǒu yòng","useful",1],["午饭","wǔ fàn","lunch",1],["马路","mǎ lù","street",1],["早饭","zǎo fàn","breakfast",1],["请假","qǐng jià","to request leave of absence",1],["米饭","mǐ fàn","(cooked) rice",1],["请进","qǐng jìn","\"please come in\"",1],["请坐","qǐng zuò","please, have a seat",1],["可是","kě shì","but",2],["以后","yǐ hòu","after",2],["只要","zhǐ yào","if only",2],["努力","nǔ lì","to make an effort",2],["改变","gǎi biàn","to change",2],["这些","zhè xiē","these",1],["那些","nà xiē","those",1],["汽车","qì chē","car",1],["认真","rèn zhēn","conscientious",1],["上班","shàng bān","to go to work",1],["在家","zài jiā","to be at home",1],["这边","zhè biān","this side",1],["唱歌","chàng gē","to sing a song",1],["下班","xià bān","to finish work",1],["日期","rì qī","date",1],["面包","miàn bāo","bread",1],["上车","shàng chē","to get on or into (a bus, train, car etc",1],["下车","xià chē","to get off or out of (a bus, train, car ",1],["半天","bàn tiān","half of the day",1],["后天","hòu tiān","the day after tomorrow",1],["大家","dà jiā","everyone",2],["必须","bì xū","to have to",2],["信息","xìn xī","information",2],["健康","jiàn kāng","health",2],["上周","shàng zhōu","last week",2],["信心","xìn xīn","confidence",2],["放心","fàng xīn","to feel relieved",2],["大学","dà xué","the Great Learning, one of the Four Book",1],["去年","qù nián","last year",1],["病人","bìng rén","sick person",1],["进来","jìn lái","to come in",1],["上学","shàng xué","to go to school",1],["地图","dì tú","map",1],["外国","wài guó","foreign (country)",1],["放学","fàng xué","to dismiss students at the end of the sc",1],["课文","kè wén","text",1],["半年","bàn nián","half a year",1],["问题","wèn tí","question",2],["认为","rèn wéi","to believe",2],["进行","jìn xíng","to advance",2],["不同","bù tóng","different",2],["特别","tè bié","unusual",2],["带来","dài lái","to bring",2],["过来","guò lái","to come over",2],["正常","zhèng cháng","regular",2],["变成","biàn chéng","to change into",2],["面前","miàn qián","in front of",2],["后来","hòu lái","afterwards",2],["自由","zì yóu","freedom",2],["这里","zhè lǐ","variant of 这里",1],["电影","diàn yǐng","movie",1],["下午","xià wǔ","afternoon",1],["电脑","diàn nǎo","computer",1],["最好","zuì hǎo","best",1],["地点","dì diǎn","place",1],["上午","shàng wǔ","morning",1],["上网","shàng wǎng","to go online",1],["下雨","xià yǔ","to rain",1],["路口","lù kǒu","crossing",1],["外语","wài yǔ","foreign language",1],["课本","kè běn","textbook",1],["汉语","hàn yǔ","Chinese language",1],["自己","zì jǐ","oneself",2],["或者","huò zhě","or",2],["办法","bàn fǎ","means",2],["不少","bù shǎo","many",2],["重点","zhòng diǎn","important point",2],["报纸","bào zhǐ","newspaper",2],["看法","kàn fǎ","way of looking at a thing",2],["正好","zhèng hǎo","just (in time)",2],["送给","sòng gěi","to send",2],["现在","xiàn zài","now",1],["看到","kàn dào","to see",1],["重要","zhòng yào","important",1],["最后","zuì hòu","final",1],["电话","diàn huà","telephone",1],["正在","zhèng zài","just at (that time)",1],["第二","dì èr","second",1],["电视","diàn shì","television",1],["介绍","jiè shào","to introduce (sb to sb)",1],["看见","kàn jiàn","to see",1],["睡觉","shuì jiào","to go to bed",1],["不用","bù yòng","need not",1],["忘记","wàng jì","to forget",1],["动作","dòng zuò","movement",1],["进去","jìn qù","to go in",1],["见面","jiàn miàn","to meet",1],["下次","xià cì","next time",1],["再见","zài jiàn","goodbye",1],["不对","bù duì","incorrect",1],["上次","shàng cì","last time",1],["上课","shàng kè","to go to class",1],["饭店","fàn diàn","restaurant",1]];
+
+/* ---------- opslag ---------- */
+const LS='toontrainer-v1';
+let S;try{S=JSON.parse(localStorage.getItem(LS))||{}}catch(e){S={}}
+S.h=S.h||{hear:[[],[],[],[]],one:[[],[],[],[]],two:[[],[],[],[]]};S.conf=S.conf||{};S.days=S.days||{};S.ref=S.ref||null;S.last=S.last||'hear';
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const day=()=>new Date().toLocaleDateString('sv');
+const rec=(mode,want,ok,got)=>{const a=S.h[mode][want];a.push(ok?1:0);if(a.length>60)a.shift();if(!ok&&got!=null){const k=mode+':'+want+'>'+got;S.conf[k]=(S.conf[k]||0)+1}
+ const d=S.days[day()]=S.days[day()]||{n:0,ok:0};d.n++;if(ok)d.ok++;save();paintToday()};
+const acc=a=>a.length?Math.round(a.slice(-30).reduce((s,v)=>s+v,0)/Math.min(30,a.length)*100):null;
+const paintToday=()=>{const d=S.days[day()];$('#today').textContent=d?`vandaag ${d.n} · ${Math.round(d.ok/d.n*100)}%`:'vandaag 0'};
+
+/* ---------- stem ---------- */
+let VO=[];const loadV=()=>{const v=speechSynthesis.getVoices();VO=v.filter(x=>/^zh[-_](CN|TW|Hans|Hant)/i.test(x.lang)||x.lang==='zh')};
+if('speechSynthesis' in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+const say=(t,{rate=.75,vary=false}={})=>{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';
+ const cn=VO.filter(v=>/CN|Hans/i.test(v.lang));if(vary&&VO.length){u.voice=pick(VO);u.rate=.65+Math.random()*.25;u.pitch=.85+Math.random()*.3}else{if(cn.length)u.voice=cn[0];u.rate=rate}speechSynthesis.speak(u)};
+
+/* ---------- toonhoogte (YIN) ---------- */
+const yin=(x,sr)=>{const N=x.length,minL=Math.floor(sr/450),maxL=Math.floor(sr/70),W=Math.floor(N/2);if(maxL>=W)return 0;
+ const d=new Float32Array(maxL+1);for(let t=1;t<=maxL;t++){let s=0;for(let i=0;i<W;i++){const v=x[i]-x[i+t];s+=v*v}d[t]=s}
+ let run=0;for(let t=1;t<=maxL;t++){run+=d[t];const c=d[t]*t/(run||1);if(t>=minL&&c<.15){while(t+1<=maxL&&d[t+1]*(t+1)/(run+d[t+1])<c)t++;return sr/t}}return 0};
+const analyse=(ch,rate)=>{const k=Math.max(1,Math.round(rate/16000)),sr=rate/k,x=new Float32Array(Math.floor(ch.length/k));for(let i=0;i<x.length;i++)x[i]=ch[i*k];
+ const fr=Math.round(sr*.045),hop=Math.round(sr*.01),pts=[],rms=[];
+ for(let s=0;s+fr<x.length;s+=hop){let e=0;for(let i=0;i<fr;i++)e+=x[s+i]*x[s+i];rms.push(Math.sqrt(e/fr))}const mxr=Math.max(...rms,1e-9);
+ for(let f=0,s=0;s+fr<x.length;s+=hop,f++){const r=rms[f]/mxr;const p=r>.12?yin(x.subarray(s,s+fr),sr):0;pts.push(p>0?12*Math.log2(p/100):null)}
+ for(let i=2;i<pts.length-2;i++){const w=pts.slice(i-2,i+3).filter(v=>v!==null);if(pts[i]!==null&&w.length>=3){w.sort((a,b)=>a-b);pts[i]=w[w.length>>1]}}
+ const vv=pts.filter(v=>v!==null).sort((p,q)=>p-q);if(!vv.length)return null;const md=vv[vv.length>>1];
+ for(let i=0;i<pts.length;i++)if(pts[i]!==null&&Math.abs(pts[i]-md)>9)pts[i]=null;
+ for(let i=0;i<pts.length;i++){if(pts[i]===null)continue;const nb=[pts[i-2],pts[i-1],pts[i+1],pts[i+2]].filter(v=>v!=null);if(nb.length>=2&&nb.every(v=>Math.abs(v-pts[i])>4))pts[i]=null}
+ const a=pts.findIndex(v=>v!==null),b=pts.length-1-[...pts].reverse().findIndex(v=>v!==null);if(a<0)return null;
+ const seg=pts.slice(a,b+1),en=rms.slice(a,b+1).map(v=>v/mxr),vs=seg.filter(v=>v!==null).sort((p,q)=>p-q),med=vs[vs.length>>1];
+ return{seg:seg.map(v=>v===null?null:v-med),en,med,dur:seg.length/100}};
+const classify=seg=>{const v=seg.map((y,i)=>[i,y]).filter(p=>p[1]!==null);if(v.length<8)return null;const n=v.length,q=Math.max(2,Math.round(n*.15)),m=a=>a.reduce((s,p)=>s+p[1],0)/a.length;
+ const st=m(v.slice(0,q)),en=m(v.slice(-q)),mn=v.reduce((a,p)=>p[1]<a[1]?p:a),mi=v.indexOf(mn)/n,rng=Math.max(...v.map(p=>p[1]))-mn[1];
+ if(mi>.2&&mi<.8&&st-mn[1]>1.2&&en-mn[1]>1.2)return 2;if(en-st>1.8)return 1;if(st-en>3)return 3;if(rng<2)return 0;if(st-en>1.5)return 3;return null};
+const meanOf=seg=>{const v=seg.filter(x=>x!==null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:0};
+/* splits twee lettergrepen: grootste stilte of energiedal in het midden */
+const split2=r=>{const n=r.seg.length;let best=-1,bl=0;
+ for(let i=Math.floor(n*.2);i<Math.ceil(n*.8);i++){if(r.seg[i]!==null)continue;let j=i;while(j<n&&r.seg[j]===null)j++;if(j-i>bl){bl=j-i;best=i+((j-i)>>1)}i=j}
+ if(best<0){let mn=9;for(let i=Math.floor(n*.3);i<Math.ceil(n*.7);i++){const e=(r.en[i-1]+r.en[i]+r.en[i+1])/3;if(e<mn){mn=e;best=i}}}
+ if(best<0)best=n>>1;return[r.seg.slice(0,best),r.seg.slice(best)]};
+
+/* ---------- microfoon ---------- */
+let AC=null,stream=null,proc=null,src=null,REC=null;
+const micStart=async()=>{if(!AC){const C=window.AudioContext||window.webkitAudioContext;AC=new C()}
+ if(AC.state!=='running')await AC.resume();
+ if(!stream){stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  src=AC.createMediaStreamSource(stream);proc=AC.createScriptProcessor(2048,1,1);const g=AC.createGain();g.gain.value=0;src.connect(proc);proc.connect(g);g.connect(AC.destination);
+  proc.onaudioprocess=e=>{if(REC)REC.feed(e.inputBuffer.getChannelData(0))}}};
+/* neemt op tot je stopt met praten; live callback per blok met toonhoogte */
+const listen=(onLive)=>new Promise(res=>{const chunks=[],sr=AC.sampleRate,blk=2048/sr;let t=0,floor=[],voiced=0,lastV=-1,done=false;
+ const k=Math.max(1,Math.round(sr/16000)),srd=sr/k;
+ REC={feed:x=>{if(done)return;const c=new Float32Array(x);chunks.push(c);t+=blk;let e=0;for(let i=0;i<c.length;i++)e+=c[i]*c[i];const rms=Math.sqrt(e/c.length);
+  if(t<.3){floor.push(rms);return}const fl=floor.length?floor.sort((a,b)=>a-b)[floor.length>>1]:.002,th=Math.max(fl*3.5,.006);
+  let p=0;if(rms>th){voiced+=blk;lastV=t;const d=new Float32Array(Math.floor(c.length/k));for(let i=0;i<d.length;i++)d[i]=c[i*k];p=yin(d.subarray(0,Math.round(srd*.045)),srd)}
+  onLive&&onLive(t,p>0?12*Math.log2(p/100):null);
+  if((voiced>.15&&lastV>0&&t-lastV>.6)||t>4.5||(t>3&&voiced<.05))finish()}};
+ const finish=()=>{if(done)return;done=true;REC=null;const n=chunks.reduce((s,c)=>s+c.length,0),all=new Float32Array(n);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}res({data:all,sr,voiced})};
+ listen.stop=finish});
+
+/* ---------- tekenen ---------- */
+const col=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
+const IDEAL=[[[0,4],[1,4]],[[0,-2],[1,4]],[[0,0],[.45,-5],[1,2]],[[0,5],[1,-5]]];
+const HALF3=[[0,-1],[1,-5]];
+const draw=(cv,targets,seg,opts={})=>{const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+ const lo=-8,hi=8,Y=v=>H-14-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(H-28),cs={getPropertyValue:col};
+ c.strokeStyle=cs.getPropertyValue('--line');c.lineWidth=1;for(const v of[-4,0,4]){c.beginPath();c.moveTo(0,Y(v));c.lineTo(W,Y(v));c.stroke()}
+ const n=targets.length;c.setLineDash([8,6]);c.lineWidth=4;c.strokeStyle=cs.getPropertyValue('--mut');
+ targets.forEach((tg,k)=>{c.beginPath();tg.forEach((p,i)=>{const x=(k+.04+p[0]*.92)/n*W;i?c.lineTo(x,Y(p[1])):c.moveTo(x,Y(p[1]))});c.stroke()});c.setLineDash([]);
+ if(!seg||!seg.length)return;const len=opts.len||seg.length;c.strokeStyle=cs.getPropertyValue('--red');c.lineWidth=5;c.lineJoin=c.lineCap='round';c.beginPath();let pen=false;
+ seg.forEach((v,i)=>{if(v===null){pen=false;return}const x=(.02+i/Math.max(1,len-1)*.96)*W;pen?c.lineTo(x,Y(v)):c.moveTo(x,Y(v));pen=true});c.stroke()};
+
+/* ---------- schermen ---------- */
+let mode=S.last,cur=null,busy=false;
+const tabs=()=>document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+const go=m=>{if(listen.stop)listen.stop();mode=m;S.last=m;save();tabs();cur=null;({hear:vHear,one:vOne,two:vTwo,stats:vStats})[m]()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>go(b.dataset.m));
+
+/* 1. luisteren: hoor de toon, kies 1-4 (met wisselende stemmen) */
+const vHear=()=>{const s=pick(TONES),i=Math.random()*4|0;cur={s,i};const ch=s[1][i],py=s[2].split(' ')[i];
+ $('#app').innerHTML=`<p class="note">Eerst goed hóren, dan pas goed zeggen. Onderzoek laat zien dat luistertraining ook je uitspraak verbetert. Doel: 90% goed.</p>
+ <div class="py" style="margin-top:18px">${esc(s[0])} ?</div><div class="row" style="margin-top:14px"><button class="pri big" id="pl">🔊 Speel af</button></div>
+ <div class="tones">${TSVG.map((p,k)=>`<button data-t="${k}"><svg viewBox="0 0 44 32">${p}</svg>${k+1}</button>`).join('')}</div><div id="fb"></div>`;
+ $('#pl').onclick=()=>say(ch,{vary:true});setTimeout(()=>say(ch,{vary:true}),300);
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const g=+b.dataset.t,ok=g===i;rec('hear',i,ok,g);
+  document.querySelectorAll('[data-t]').forEach(x=>{x.disabled=true;if(+x.dataset.t===i)x.classList.add('good');else if(x===b)x.classList.add('wrong')});
+  $('#fb').innerHTML=`<p class="fb ${ok?'ok':'no'}">${ok?'Goed!':'Het was de '+TN[i]}</p><div class="hz" style="font-size:56px">${ch}</div><div class="py" style="font-size:28px">${py}</div>
+  <div class="row" style="margin-top:10px"><button id="all">Vergelijk alle 4</button><button class="pri" id="nx">Volgende</button></div>`;
+  $('#all').onclick=()=>say(s[1].split('').join('，'),{rate:.6});$('#nx').onclick=vHear})};
+
+/* 2 + 3. nazeggen met live toonlijn */
+const speakView=(two)=>{let item;
+ if(two){const p=pick(PAIRS);const ts=p[1].split(' ').map(tone4);let exp=[...ts];if(ts[0]===2&&ts[1]===2)exp=[1,2];item={h:p[0],py:p[1],m:p[2],ts,exp}}
+ else{const s=pick(TONES),i=Math.random()*4|0;item={h:s[1][i],py:s[2].split(' ')[i],m:TN[i],ts:[i],exp:[i],set:s}}
+ cur=item;
+ const targets=two?item.exp.map((t,k)=>t===2&&k===0?HALF3:IDEAL[t]):[IDEAL[item.ts[0]]];
+ $('#app').innerHTML=`<div class="hz">${esc(item.h)}</div><div class="py">${esc(item.py)}</div><div class="mean">${esc(item.m)}${two&&item.ts[0]===2&&item.ts[1]===2?' · let op: 3+3 wordt 2+3':''}</div>
+ <canvas id="cv" aria-label="Toonhoogtelijn"></canvas>
+ <div class="row"><button id="pl">🔊 Voorbeeld</button><button id="sl">🐢 Langzaam</button><button id="nx">Overslaan</button></div>
+ <button class="pri big" id="mic">🎤 Spreek</button><div id="fb"></div>`;
+ const cv=$('#cv');draw(cv,targets);
+ $('#pl').onclick=()=>say(item.h);$('#sl').onclick=()=>say(item.h,{rate:.5});$('#nx').onclick=()=>speakView(two);
+ $('#mic').onclick=async()=>{if(busy){listen.stop&&listen.stop();return}busy=true;const b=$('#mic');
+  try{speechSynthesis.cancel();await micStart()}catch(e){busy=false;$('#fb').innerHTML=`<p class="fb no">Geen toegang tot de microfoon.</p><p class="tip">Sta de microfoon toe: tik op "aA" in de adresbalk van Safari → Website-instellingen → Microfoon → Sta toe. Of open deze pagina in Safari in plaats van in een andere app.</p>`;return}
+  b.classList.add('on');b.textContent='Luisteren… spreek nu';$('#fb').innerHTML='';
+  const live=[],ref=S.ref??null;let est=ref;
+  const r=await listen((t,p)=>{if(p!==null&&est===null)est=p;live.push(p===null||est===null?null:p-est);if(live.length%2===0)draw(cv,targets,live.filter((v,i)=>i>=live.findIndex(x=>x!==null)),{len:Math.max(30,live.length)})});
+  b.classList.remove('on');b.textContent='🎤 Opnieuw';busy=false;
+  const a=analyse(r.data,r.sr);
+  if(!a||a.dur<.12){$('#fb').innerHTML='<p class="fb wa">Ik hoorde geen duidelijke stem. Spreek iets luider en dichter bij de telefoon.</p>';draw(cv,targets);return}
+  S.ref=S.ref===null?a.med:S.ref*.85+a.med*.15;save();
+  draw(cv,targets,a.seg);judge(item,a,two)}};
+const tone4=s=>{const d=s.normalize('NFD');return /\u0304/.test(d)?0:/\u0301/.test(d)?1:/\u030c/.test(d)?2:/\u0300/.test(d)?3:4};
+const judge=(item,a,two)=>{let got,ok;
+ if(!two){got=[classify(a.seg)];ok=got[0]===item.exp[0]}
+ else{const [s1,s2]=split2(a);const g1=classify(s1),g2=classify(s2),m1=meanOf(s1),m2=meanOf(s2);
+  let a1=g1;if(item.exp[0]===2&&(g1===2||(g1===3&&m1<m2)||(g1===null&&m1<m2-1)))a1=2; /* halve 3e toon: laag */
+  got=[a1,g2];ok=got[0]===item.exp[0]&&got[1]===item.exp[1]}
+ item.exp.forEach((w,k)=>rec(two?'two':'one',w,got[k]===w,got[k]));
+ const names=got.map(g=>g===null?'onduidelijk':(g+1)+'e toon');
+ const tips=item.exp.map((w,k)=>got[k]!==w&&got[k]!==null?TIP[w+'>'+got[k]]:null).filter(Boolean);
+ const per=two?item.exp.map((w,k)=>`<b class="${got[k]===w?'ok':'no'}">${item.py.split(' ')[k]}: ${got[k]===w?'goed':'klonk als '+names[k]}</b>`).join(' · '):'';
+ $('#fb').innerHTML=`<p class="fb ${ok?'ok':got.includes(null)?'wa':'no'}">${ok?'Goed! '+(two?'Beide tonen kloppen.':'Dat is de '+TN[item.exp[0]].split(' ·')[0]+'.'):got.every(g=>g===null)?'Geen duidelijke toonvorm. Houd de klinker iets langer aan.':two?'Nog niet helemaal.':'Dit klonk als de '+names[0]+'.'}</p>
+ ${per?`<p style="text-align:center">${per}</p>`:''}${tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}
+ <p class="note">Rood is jouw stem, de stippellijn de juiste vorm. Toonhoogte is gemeten ten opzichte van je eigen gemiddelde, dus elke stem past.</p>
+ <button class="pri big" id="nx2">Volgende</button>`;
+ $('#nx2').onclick=()=>speakView(two)};
+const vOne=()=>speakView(false);
+const vTwo=()=>speakView(true);
+
+/* 4. voortgang */
+const vStats=()=>{const row=(m,lab)=>`<tr><th colspan="2">${lab}</th></tr>`+[0,1,2,3].map(t=>{const p=acc(S.h[m][t]);return`<tr><td>${t+1}e toon</td><td style="width:60%">${p===null?'<span class="note">nog niet geoefend</span>':`<div class="bar"><i style="width:${p}%"></i></div> ${p}% <span class="note">(${S.h[m][t].length})</span>`}</td></tr>`}).join('');
+ const conf=Object.entries(S.conf).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n])=>{const [m,r]=k.split(':'),[w,g]=r.split('>');return`<li>${m==='hear'?'Gehoord':'Gezegd'}: ${+w+1}e toon als ${+g+1}e toon (${n}×)</li>`}).join('');
+ const days=Object.entries(S.days).sort().slice(-14).map(([d,v])=>`<tr><td>${d.slice(5)}</td><td>${v.n} oefeningen · ${Math.round(v.ok/v.n*100)}%</td></tr>`).join('');
+ const h=[0,1,2,3].map(t=>acc(S.h.hear[t])).filter(x=>x!==null),hAvg=h.length?h.reduce((a,b)=>a+b,0)/h.length:null;
+ $('#app').innerHTML=`<h2>Advies</h2><p>${hAvg===null||h.length<4?'Begin met <b>Luisteren</b> tot je alle vier tonen geoefend hebt.':hAvg<85?`Je hoort de tonen nu voor ${Math.round(hAvg)}% goed. Oefen vooral <b>Luisteren</b> tot 90%, en doe daarna Lettergreep.`:'Je hoort de tonen goed. Focus op <b>Lettergreep</b> en daarna <b>Woorden</b>.'} Advies: 5 tot 10 minuten per dag.</p>
+ <table>${row('hear','Luisteren')}${row('one','Lettergreep zeggen')}${row('two','Woorden zeggen')}</table>
+ ${conf?`<h2>Meest verwisseld</h2><ul>${conf}</ul>`:''}${days?`<h2>Laatste dagen</h2><table>${days}</table>`:''}
+ <p class="note">Je voortgang staat alleen op dit toestel. Zet deze pagina op je beginscherm via Deel → Zet op beginscherm.</p>
+ <button id="rs" style="width:100%">Stemkalibratie opnieuw</button>`;
+ $('#rs').onclick=()=>{S.ref=null;save();$('#rs').textContent='Gedaan'}};
+
+paintToday();go(mode);
+</script>
+</body>
+</html>
